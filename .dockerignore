@@ -1,0 +1,16 @@
+.git
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+.next
+**/.next
+test-results
+playwright-report
+coverage
+dist
+tmp
+*.log
+tsconfig.tsbuildinfo

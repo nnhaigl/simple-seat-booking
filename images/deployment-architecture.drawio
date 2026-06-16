@@ -1,0 +1,101 @@
+<mxfile host="app.diagrams.net" modified="2026-06-15T00:00:00.000Z" agent="Codex" version="30.0.4" type="device">
+  <diagram id="deployment-architecture" name="Deployment Architecture">
+    <mxGraphModel dx="1500" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Deployment and Infrastructure Architecture" style="text;html=1;strokeColor=none;fillColor=none;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="430" y="30" width="740" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="local" value="Local Review&#xa;Docker Compose + PostgreSQL + RabbitMQ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8f9fa;strokeColor=#666666;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="90" width="230" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="ci" value="CI/CD Pipeline&#xa;npm test, build Docker images, tag with Git SHA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f1ff;strokeColor=#4b75bd;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="230" width="260" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="ecr" value="Amazon ECR&#xa;web, auth, seat, payment images" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf7f7;strokeColor=#3a8e8e;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="390" y="230" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="tf" value="Terraform&#xa;infra/terraform&#xa;plan/apply reviewed changes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2eafa;strokeColor=#8b5cb8;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="230" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="aws" value="AWS Production Skeleton" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fffaf0;strokeColor=#d79b00;fontSize=16;fontStyle=1;startSize=40;" vertex="1" parent="1">
+          <mxGeometry x="360" y="380" width="1130" height="600" as="geometry"/>
+        </mxCell>
+        <mxCell id="alb" value="Application Load Balancer&#xa;public HTTP/HTTPS entrypoint&#xa;path-based routing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff4df;strokeColor=#c58a2b;fontSize=14;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="400" y="70" width="320" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="cloudmap" value="Cloud Map&#xa;internal service discovery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f7f7f7;strokeColor=#666666;fontSize=13;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="790" y="80" width="230" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="ecs" value="ECS Fargate Cluster" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f6fbff;strokeColor=#4b75bd;fontSize=15;fontStyle=1;startSize=35;" vertex="1" parent="aws">
+          <mxGeometry x="70" y="190" width="700" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="web" value="web service&#xa;Next.js :3000&#xa;desired_count >= 2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f1ff;strokeColor=#4b75bd;fontSize=13;fontStyle=1;" vertex="1" parent="ecs">
+          <mxGeometry x="30" y="60" width="145" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="auth-service&#xa;NestJS :4001&#xa;access + refresh tokens" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f7ef;strokeColor=#3c8f5f;fontSize=13;fontStyle=1;" vertex="1" parent="ecs">
+          <mxGeometry x="195" y="60" width="145" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="seat" value="seat-service&#xa;NestJS :4002&#xa;holds + reservations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff4df;strokeColor=#c58a2b;fontSize=13;fontStyle=1;" vertex="1" parent="ecs">
+          <mxGeometry x="360" y="60" width="145" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="payment" value="payment-service&#xa;NestJS :4003&#xa;webhook + outbox" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2eafa;strokeColor=#8b5cb8;fontSize=13;fontStyle=1;" vertex="1" parent="ecs">
+          <mxGeometry x="525" y="60" width="145" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="rds" value="RDS Postgres&#xa;production database&#xa;service schemas / migrations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f7f7f7;strokeColor=#666666;fontSize=14;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="830" y="210" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="secrets" value="Secrets Manager&#xa;DATABASE_URL, access token secret, internal secret, payment secrets" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0f0;strokeColor=#b85450;fontSize=13;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="830" y="330" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="mq" value="Amazon MQ RabbitMQ&#xa;or external broker&#xa;payment domain events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf7f7;strokeColor=#3a8e8e;fontSize=13;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="830" y="450" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="logs" value="CloudWatch Logs&#xa;x-request-id, audit logs, service logs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf7ed;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="aws">
+          <mxGeometry x="70" y="470" width="700" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="client" value="Users / Mobile Apps" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="90" width="210" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="rollback" value="Deployment strategy&#xa;- Rolling ECS deployments&#xa;- Immutable Git SHA image tags&#xa;- Backward-compatible migrations&#xa;- Roll back task definition per service&#xa;- Keep outbox/webhook rows for retry/idempotency" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbe6;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="60" y="670" width="260" height="180" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="edge-ci-ecr" value="push images" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="1" source="ci" target="ecr">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ci-tf" value="terraform plan/apply" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="1" source="ci" target="tf">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-tf-aws" value="provision/update" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="1" source="tf" target="aws">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-client-alb" value="HTTP traffic" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="1" source="client" target="alb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-alb-ecs" value="path routes to target groups" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="aws" source="alb" target="ecs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-cloudmap-ecs" value="internal URLs" style="endArrow=block;html=1;rounded=0;strokeWidth=2;dashed=1;" edge="1" parent="aws" source="ecs" target="cloudmap">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ecs-rds" value="Prisma queries" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="aws" source="ecs" target="rds">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ecs-secrets" value="task secrets" style="endArrow=block;html=1;rounded=0;strokeWidth=2;dashed=1;" edge="1" parent="aws" source="secrets" target="ecs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-payment-mq" value="payment events" style="endArrow=block;html=1;rounded=0;strokeWidth=2;" edge="1" parent="aws" source="payment" target="mq">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ecs-logs" value="stdout JSON logs" style="endArrow=block;html=1;rounded=0;strokeWidth=2;dashed=1;" edge="1" parent="aws" source="ecs" target="logs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-ecr-ecs" value="pull immutable image tags" style="endArrow=block;html=1;rounded=0;strokeWidth=2;dashed=1;" edge="1" parent="1" source="ecr" target="ecs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

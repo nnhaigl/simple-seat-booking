@@ -1,0 +1,185 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: simple_order
+      POSTGRES_USER: simple_order
+      POSTGRES_PASSWORD: simple_order
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    command:
+      [
+        "postgres",
+        "-c",
+        "log_min_duration_statement=250",
+        "-c",
+        "log_lock_waits=on",
+        "-c",
+        "deadlock_timeout=1s"
+      ]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simple_order -d simple_order"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/auth-service/Dockerfile
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://simple_order:simple_order@postgres:5432/simple_order?schema=public&connection_limit=10&pool_timeout=20
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: ..
+      dockerfile: apps/auth-service/Dockerfile
+    command: ["npm", "run", "db:seed"]
+    environment:
+      DATABASE_URL: postgresql://simple_order:simple_order@postgres:5432/simple_order?schema=public&connection_limit=10&pool_timeout=20
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: apps/auth-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://simple_order:simple_order@postgres:5432/simple_order?schema=public&connection_limit=10&pool_timeout=20
+      WEB_ORIGIN: http://localhost:3000
+      SESSION_COOKIE_NAME: seat_reservation_session
+      ACCESS_TOKEN_TTL_SECONDS: "900"
+      REFRESH_TOKEN_TTL_SECONDS: "7776000"
+      ACCESS_TOKEN_SECRET: local-dev-access-token-secret
+      SESSION_SECRET: local-dev-session-secret
+      AUTH_SERVICE_URL: http://auth-service:4001
+      SEAT_SERVICE_URL: http://seat-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      INTERNAL_SERVICE_SECRET: local-dev-internal-secret
+    ports:
+      - "4001:4001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4001/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  seat-service:
+    build:
+      context: ..
+      dockerfile: apps/seat-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://simple_order:simple_order@postgres:5432/simple_order?schema=public&connection_limit=10&pool_timeout=20
+      WEB_ORIGIN: http://localhost:3000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      SEAT_SERVICE_URL: http://seat-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      INTERNAL_SERVICE_SECRET: local-dev-internal-secret
+      HOLD_WINDOW_SECONDS: "${HOLD_WINDOW_SECONDS:-600}"
+      REDIS_URL: redis://redis:6379
+      SEAT_LOCK_TTL_MS: "10000"
+      SEAT_LOCK_WAIT_MS: "2000"
+      SEAT_LOCK_RETRY_MS: "50"
+    ports:
+      - "4002:4002"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4002/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: ..
+      dockerfile: apps/payment-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://simple_order:simple_order@postgres:5432/simple_order?schema=public&connection_limit=10&pool_timeout=20
+      WEB_ORIGIN: http://localhost:3000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      SEAT_SERVICE_URL: http://seat-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      PAYMENT_SIGNATURE_SECRET: local-dev-payment-signature-secret
+      PAYMENT_WEBHOOK_SECRET: local-dev-payment-webhook-secret
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - "4003:4003"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4003/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:4001
+      SEAT_SERVICE_URL: http://seat-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4003
+      NEXT_PUBLIC_AUTH_SERVICE_URL: http://localhost:4001
+      NEXT_PUBLIC_SEAT_SERVICE_URL: http://localhost:4002
+      NEXT_PUBLIC_PAYMENT_SERVICE_URL: http://localhost:4003
+    ports:
+      - "3000:3000"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      seat-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

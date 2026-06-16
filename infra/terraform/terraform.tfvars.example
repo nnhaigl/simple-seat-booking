@@ -1,0 +1,37 @@
+aws_region  = "ap-southeast-1"
+project_name = "simple-order"
+environment = "prod"
+
+web_origin = "https://example.com"
+
+session_cookie_name      = "seat_reservation_session"
+access_token_ttl_seconds = 900
+refresh_token_ttl_seconds = 7776000
+hold_window_seconds      = 600
+seat_lock_ttl_ms         = 10000
+seat_lock_wait_ms        = 2000
+seat_lock_retry_ms       = 50
+
+access_token_secret      = "replace-with-a-long-random-access-token-secret"
+session_secret           = "replace-with-a-long-random-secret"
+internal_service_secret  = "replace-with-a-long-random-internal-secret"
+payment_signature_secret = "replace-with-a-long-random-payment-signature-secret"
+payment_webhook_secret   = "replace-with-a-long-random-webhook-secret"
+redis_url                = ""
+
+db_username = "simple_order"
+db_password = "replace-with-a-long-random-postgres-password"
+
+# For a lower-cost skeleton plan, keep this false and provide an external broker
+# only when needed. Set enable_managed_rabbitmq=true to create Amazon MQ.
+enable_managed_rabbitmq = false
+external_rabbitmq_url   = ""
+# rabbitmq_password     = "replace-with-a-long-random-rabbitmq-password"
+
+# Optional: set these after CI builds and pushes images.
+# service_images = {
+#   web     = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/simple-order-prod-web:latest"
+#   auth    = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/simple-order-prod-auth:latest"
+#   seat    = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/simple-order-prod-seat:latest"
+#   payment = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/simple-order-prod-payment:latest"
+# }

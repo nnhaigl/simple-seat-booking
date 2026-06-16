@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  RESERVED
+}
+
+enum ReservationStatus {
+  HELD
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     Session[]
+  reservations Reservation[]
+}
+
+model Session {
+  id                        String    @id @default(cuid())
+  userId                    String
+  refreshTokenHash          String    @unique
+  familyId                  String
+  rotatedToRefreshTokenHash String?
+  revokedAt                 DateTime?
+  reuseDetectedAt           DateTime?
+  lastUsedAt                DateTime?
+  expiresAt                 DateTime
+  createdAt                 DateTime  @default(now())
+  user                      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model Seat {
+  id                   String        @id @default(cuid())
+  label                String        @unique
+  status               SeatStatus    @default(AVAILABLE)
+  holdExpiresAt        DateTime?
+  currentReservationId String?       @unique
+  version              Int           @default(0)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  reservations         Reservation[]
+
+  @@index([status])
+  @@index([holdExpiresAt])
+}
+
+model Reservation {
+  id            String    @id @default(cuid())
+  seatId        String
+  userId        String
+  status        ReservationStatus @default(HELD)
+  holdExpiresAt DateTime
+  confirmedAt   DateTime?
+  cancelledAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  seat          Seat      @relation(fields: [seatId], references: [id], onDelete: Restrict)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments      Payment[]
+
+  @@index([seatId])
+  @@index([userId])
+  @@index([status])
+  @@index([holdExpiresAt])
+}
+
+model Payment {
+  id             String      @id @default(cuid())
+  reservationId  String
+  status         PaymentStatus @default(PENDING)
+  providerRef    String      @unique
+  idempotencyKey String      @unique
+  completedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@unique([reservationId, status])
+  @@index([reservationId])
+  @@index([status])
+}
+
+model WebhookEvent {
+  id              String    @id @default(cuid())
+  providerEventId String    @unique
+  providerRef     String
+  type            String
+  status          String    @default("RECEIVED")
+  receivedAt      DateTime  @default(now())
+  processedAt     DateTime?
+  error           String?
+
+  @@index([providerRef])
+  @@index([status])
+}
+
+model OutboxEvent {
+  id            String    @id @default(cuid())
+  type          String
+  payload       String
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status])
+  @@index([nextAttemptAt])
+}

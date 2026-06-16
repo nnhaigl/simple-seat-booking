@@ -1,0 +1,56 @@
+sequenceDiagram
+  autonumber
+  actor User
+  participant Web as Web App
+  participant Auth as auth-service
+  participant Seat as seat-service
+  participant Redis as Redis lock
+  participant Payment as payment-service
+  participant DB as PostgreSQL
+  participant MQ as RabbitMQ
+
+  rect rgb(242, 247, 255)
+    User->>Web: Sign in
+    Web->>Auth: POST /auth/login
+    Auth->>DB: Verify user + create token session
+    Auth-->>Web: HttpOnly access/refresh cookies
+  end
+
+  rect rgb(245, 252, 247)
+    Web->>Seat: GET /seats
+    Seat->>DB: Expire stale holds + load seats
+    Seat-->>Web: Seat availability
+
+    User->>Web: Select available seat
+    Web->>Seat: POST /reservations
+    Seat->>Auth: GET /auth/me
+    Seat->>Redis: Acquire per-seat lock
+    Seat->>DB: Create HELD reservation + mark seat HELD
+    Seat-->>Redis: Release lock
+    Seat-->>Web: Reservation with hold expiry
+  end
+
+  rect rgb(255, 248, 238)
+    Web->>Payment: POST /payments
+    Payment->>Auth: GET /auth/me
+    Payment->>DB: Create or reuse PENDING payment
+    Payment-->>Web: Payment checksums
+
+    alt Browser completes payment
+      Web->>Payment: POST /payments/:id/complete
+      Payment->>Auth: GET /auth/me
+      Payment->>Payment: Verify action checksum
+    else Provider webhook completes payment
+      Payment->>Payment: Verify webhook HMAC + timestamp
+      Payment->>DB: Deduplicate WebhookEvent
+    end
+
+    Payment->>DB: Complete payment, confirm reservation, reserve seat, append OutboxEvent
+    Payment->>MQ: Publish payment.completed
+    Payment-->>Web: CONFIRMED reservation
+  end
+
+  opt Hold expires before payment completion
+    Payment->>DB: Expire reservation, payment, and seat hold
+    Payment-->>Web: 409 RESERVATION_EXPIRED
+  end

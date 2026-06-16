@@ -1,0 +1,29 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "background": "#ffffff",
+    "primaryColor": "#f7fafc",
+    "primaryBorderColor": "#334155",
+    "primaryTextColor": "#0f172a",
+    "lineColor": "#475569",
+    "actorBorder": "#0f766e",
+    "actorBkg": "#ecfdf5",
+    "actorTextColor": "#064e3b",
+    "noteBkgColor": "#fffbeb",
+    "noteTextColor": "#713f12",
+    "sequenceNumberColor": "#ffffff",
+    "sequenceNumberBackground": "#0f766e",
+    "activationBorderColor": "#2563eb",
+    "activationBkgColor": "#dbeafe"
+  },
+  "sequence": {
+    "diagramMarginX": 36,
+    "diagramMarginY": 24,
+    "actorMargin": 64,
+    "width": 170,
+    "height": 56,
+    "boxMargin": 12,
+    "messageMargin": 38,
+    "mirrorActors": false
+  }
+}
